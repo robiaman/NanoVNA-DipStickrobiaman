@@ -184,6 +184,30 @@ static uint32_t checksum(const void *p, uint32_t len) {
 
 #ifdef JM_HW32
 static const char *save_error;
+typedef struct {
+  config_t original;
+  uint32_t version;
+  JmPreferences prefs;
+  uint32_t check;
+} JmConfig;
+#define JM_CONFIG_VERSION 0x4a4d1101u
+_Static_assert(sizeof(JmConfig) <= FLASH2_SECTOR, "Settings exceed sector");
+_Static_assert(offsetof(JmConfig,version)==sizeof(config_t), "Legacy settings layout");
+#ifdef JM_HOST_TEST
+static JmConfig jm_test_flash;
+#define JM_STORED (&jm_test_flash)
+#else
+#define JM_STORED ((const JmConfig *)CONFIG_ADDR)
+#endif
+
+static bool jm_valid_prefs(const JmConfig *r) {
+  const JmPreferences *p=&r->prefs;
+  return r->version==JM_CONFIG_VERSION &&
+         r->check==checksum(r, offsetof(JmConfig,check)) &&
+         p->antenna < JM_TYPES && p->band_plus_one <= 31 &&
+         (!p->wire_um || (p->antenna && p->wire_um>=50000 && p->wire_um<=500000000)) &&
+         p->coax_um<=999900000 && p->step_plus_one<=3;
+}
 // The second plane is spare on this single-port build. Assemble samples
 // there and publish to measured[0] only after a complete sweep.
 static struct {
@@ -210,8 +234,11 @@ static int config_save(void) {
   config.magic = FV2_MAGIC;
   config.checksum = checksum(&config, offsetof(config_t, checksum));
 #ifdef JM_HW32
+  JmConfig record = {config, JM_CONFIG_VERSION, jm_saved, 0};
+  record.check = checksum(&record, offsetof(JmConfig,check));
+  if (!memcmp(JM_STORED,&record,sizeof record)) return 0;
   if (flash2_erase(CONFIG_ADDR, FLASH2_SECTOR) &&
-      flash2_write(CONFIG_ADDR, &config, sizeof config)) return 0;
+      flash2_write(CONFIG_ADDR, &record, sizeof record)) return 0;
   save_error = "Settings save failed";
   return -1;
 #else
@@ -219,8 +246,18 @@ static int config_save(void) {
 #endif
 }
 static void config_load(void) {
+#ifdef JM_HW32
+  const JmConfig *r=JM_STORED;
+  jm_saved=(JmPreferences){0};
+  if (r->original.magic==FV2_MAGIC &&
+      r->original.checksum==checksum(&r->original,offsetof(config_t,checksum))) {
+    config=r->original;
+    if (jm_valid_prefs(r)) jm_saved=r->prefs;
+  }
+#else
   const config_t *c = (const config_t *)CONFIG_ADDR;
   if (c->magic == FV2_MAGIC && c->checksum == checksum(c, offsetof(config_t, checksum))) config = *c;
+#endif
 }
 
 static const properties_t *get_properties(int id) {

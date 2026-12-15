@@ -48,3 +48,10 @@ static inline bool jm_defer(JmScroll *s, uint32_t now, bool swr) {
   if (!swr || now - s->last >= JM_SWEEP_IDLE_MS) s->active = false;
   return s->active && now - s->first < JM_SWEEP_GRACE_MS;
 }
+
+// Optional extension after the original settings record. Lengths in micrometres.
+enum { JM_OFF, JM_DIPOLE, JM_VERTICAL, JM_EFHW, JM_V, JM_LOOP, JM_DELTA, JM_QUAD, JM_TYPES };
+typedef struct {
+  uint32_t antenna, wire_um, target_hz, band_plus_one, coax_um, step_plus_one;
+} JmPreferences;
+static JmPreferences jm_saved;

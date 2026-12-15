@@ -27,7 +27,7 @@ DS_CFLAGS = $(filter-out $(DEFS),$(CFLAGS)) $(DS_DEFS)
 # DeepVNA 101 HW3.2 only. Keep the default NanoVNA-F build unchanged.
 .PHONY: jm32 test-jm32
 jm32:
-	$(MAKE) dipstick DS_VERSION=JM32-R10 DS_DEFS="$(DS_DEFS) -DJM_HW32"
+	$(MAKE) dipstick DS_VERSION=JM32-R11 DS_DEFS="$(DS_DEFS) -DJM_HW32"
 
 test-jm32:
 	bash test_jm32.sh

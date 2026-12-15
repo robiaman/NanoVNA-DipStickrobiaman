@@ -147,7 +147,7 @@ static void key_geometry(const dt_model_t *m, int pos, int *x, int *w) {
 #ifdef JM_HW32
   // Share these bounds with hit-testing. Give the longer labels more space.
   if (m->trim_type && n == 5) {
-    static const int edge[] = {0, 58, 130, 176, 258, DT_W};
+    static const int edge[] = {0, 55, 122, 205, 259, DT_W};
     *x = edge[pos];
     *w = edge[pos+1] - *x;
     return;
@@ -184,6 +184,10 @@ static void soft_keys(const dt_model_t *m) {
     int bx = x + 2, bw = w - 4, by = DT_KEYS_Y + 4, bh = DT_KEYS_H - 7;
     if (main) dt_rect(bx, by, bw, bh, T->accent);
     else { dt_rect(bx, by, bw, bh, T->panel); dt_frame(bx, by, bw, bh, 1, T->border); }
+#ifdef JM_HW32
+    if (m->entry_unit && k == m->entry_unit)
+      dt_frame(bx, by, bw, bh, 3, T->accent);
+#endif
     dt_color_t c = main ? T->on_accent : T->accent_text;
     if (m->keys[k][0] == DT_KEY_DOWN[0])    tri_down(x + w / 2, DT_KEYS_Y + DT_KEYS_H / 2, 9, c);
     else if (m->keys[k][0] == DT_KEY_UP[0]) tri_up(x + w / 2, DT_KEYS_Y + DT_KEYS_H / 2, 9, c);
@@ -418,7 +422,7 @@ static void build_check(const dt_model_t *m) {
   if (m->trim_type) {
     row(y, rh, "ANTENNA", m->trim_type, T->accent_text); y += rh;
     row(y, rh, m->length_label, m->trim_length, T->accent_text); y += rh;
-    row(y, rh, "UNITS (TAP)", m->trim_units, T->accent_text); y += rh;
+    row(y, rh, "UNITS", m->trim_units, T->text); y += rh;
   } else {
 #endif
   if (ok) {
@@ -1175,8 +1179,10 @@ static void build_cable(const dt_model_t *m) {
     int w = dt_text_width(&dt_font_huge, b1);
     dt_text(14, y + 22, &dt_font_huge, T->strong, DT_LEFT, dt_strdup(b1));
     dt_text(14 + w + 6, y + 62, &dt_font_big, T->text, DT_LEFT, m->cab_feet ? "ft" : "m");
+#ifndef JM_HW32
     fmt_len(b2, m->cab_len, !m->cab_feet);
     dt_text(DT_W - 14, y + 66, &dt_font_body, T->muted, DT_RIGHT, dt_strdup(b2));
+#endif
     dt_text(DT_W - 14, y + 26, &dt_font_big, shorted ? T->warn : T->good, DT_RIGHT, shorted ? "SHORT" : "OPEN END");
   } else
     dt_text(18, y + 40, &dt_font_big, T->muted, DT_LEFT, m->cab_flags ? (alias ? "Too long" : "Far end loaded") : "-");
@@ -1209,7 +1215,11 @@ static void build_cable(const dt_model_t *m) {
       m->cab_nocal ? "Needs a calibration first: Calibrate > HF all bands (and VHF/UHF for short cables and 146 MHz loss)." :
       (m->cab_flags & 0x04) ? "Most of the signal is soaked up at the far end: an antenna or load is still connected. Disconnect it and measure again." :
       alias ? "Longer than this sweep can follow. Try again: very long runs may need to be checked in sections." :
+#ifdef JM_HW32
+      !m->cab_flags ? "Leave the far end open. Press COAX, select a cable or CUSTOM, then press OK. Press MEASURE to test." :
+#else
       !m->cab_flags ? "Connect the cable to PORT 1 and leave the far end open (nothing on it). Press COAX, tap a cable or press CUSTOM, then press MEASURE." :
+#endif
       shorted ? "The far end reads as a short. If it should be open, there is a short (or crushed spot) at this distance." :
       "Length uses the coax type's velocity factor. Loss is one way, through the whole cable. TABLE: loss on every band.";
   wrap(18, y, DT_W - 36, &dt_font_body, T->para, msg, 18);
@@ -1262,6 +1272,10 @@ static void build_keypad(const dt_model_t *m) {
   // Entry box
   int y = DT_STATUS_H + 8, h = DT_KP_Y - y - 10;
   highlight(y, h, T->accent);
+#ifdef JM_HW32
+  if (m->entry_unit>1)
+    dt_text(18, y + 12, &dt_font_bodyb, T->accent_text, DT_LEFT, m->keys[m->entry_unit]);
+#endif
   const char *t = m->kp_text && *m->kp_text ? m->kp_text : NULL;
   dt_text(DT_W - 18, y + 10, &dt_font_title, t ? T->strong : T->muted, DT_RIGHT, t ? t : "0");
   if (m->kp_err) dt_text(18, y + h - 24, &dt_font_body, T->warn, DT_LEFT, m->kp_err);
