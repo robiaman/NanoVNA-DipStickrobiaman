@@ -80,6 +80,7 @@ typedef struct {
   float swr, r, x, swr_edge_lo, swr_edge_hi;   // swr: best (at the dip); r, x: at the dip
   float t_swr, t_r, t_x;       // at the target frequency (the big number and the impedance row)
 #ifdef JM_HW32
+  uint8_t entry_unit;
   const char *trim_status, *trim_type, *length_label, *trim_length, *trim_units;
   const char *trim_action, *trim_hint, *kp_hint;
 #endif
