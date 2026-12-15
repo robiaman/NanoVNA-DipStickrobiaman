@@ -32,7 +32,11 @@ void text(int x,int y,const dt_font_t *f,uint16_t fg,uint16_t bg,int align,const
   if (!strcmp(s,"RF sample failed")) { prompt=true; ack_phase=0; }
 }
 int flash2_erase(uint32_t addr,uint32_t len) { return erase_ok; }
-int flash2_write(uint32_t addr,const void *buf,uint32_t len) { ++writes; return write_ok; }
+int flash2_write(uint32_t addr,const void *buf,uint32_t len) { ++writes;
+  if (addr==CONFIG_ADDR && write_ok) {
+    assert(len==sizeof jm_test_flash); memcpy(&jm_test_flash,buf,len);
+  }
+  return write_ok; }
 
 static void check_frame(int expected) {
   for (int i=0;i<sweep_points;++i)
@@ -71,6 +75,35 @@ int main(void) {
   assert(!dt_results_write(spi_buffer) && writes==1 && save_error);
   write_ok=1; save_error=NULL;
   assert(dt_results_write(spi_buffer) && writes==2 && !save_error);
+  // Upgrade an R10 page, save R11 data, and simulate another boot.
+  config_t legacy=config;
+  legacy.magic=FV2_MAGIC; legacy._reserved[1]|=DT_FLAG_METRES;
+  legacy.touch[3]=1876;
+  legacy.checksum=checksum(&legacy,offsetof(config_t,checksum));
+  memset(&jm_test_flash,0xff,sizeof jm_test_flash);
+  jm_test_flash.original=legacy;
+  config_load();
+  assert(!memcmp(&config,&legacy,sizeof legacy) && !jm_saved.antenna);
+  U.view=V_CHECK; U.trim_page=true; U.antenna=JM_V; U.wire_m=10.0f;
+  dt_band=5; dt_target_freq=14200000;
+  assert(jm_confirm());
+  unsigned before=writes;
+  assert(jm_confirm() && writes==before);
+  assert(!config_save() && writes==before);
+  U.view=V_COAXT; U.cx_um=1000000; U.cx_lstep=0;
+  assert(jm_confirm());
+  memset(&jm_saved,0,sizeof jm_saved); memset(&config,0,sizeof config);
+  memset(&U,0,sizeof U);
+  config_load(); jm_restore_preferences();
+  assert(U.antenna==JM_V && U.wire_m==10.0f && jm_saved.target_hz==14200000);
+  assert(jm_metric() && U.cx_len10==10 && U.cx_lstep==0 && config.touch[3]==1876);
+  assert(config.checksum==checksum(&config,offsetof(config_t,checksum)));
+  U.view=V_COAXT; U.cx_um=2000000; write_ok=0;
+  assert(!jm_confirm() && jm_saved.coax_um==1000000 && save_error);
+  write_ok=1; save_error=NULL;
+  jm_test_flash.prefs.antenna=100;
+  config_load(); assert(!jm_saved.antenna && config.touch[3]==1876);
+  puts("R10 upgrade, R11 restart, unchanged writes, error and corruption tests passed");
   puts("Flash erase failure, write failure and success passed");
   for (int d=-1;d<=1;d+=2) {
     for(int i=0;i<JM_QUEUE_LIMIT+1;i++) jm_enqueue(&jm_queue,d);
