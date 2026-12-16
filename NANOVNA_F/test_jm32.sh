@@ -10,6 +10,8 @@ flags=(-std=gnu11 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=unde
        -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC)
 graphics=(vna_modules/dt_screens.c vna_modules/dt_gfx.c NANOVNA_F_V2/dt_fonts_x15.c)
 gcc -Wall -Wextra NANOVNA_F/test_encoder32.c -o "$work/decoder"
+gcc -std=c11 -Wall -Wextra -Werror NANOVNA_F/test_battery32.c -o "$work/battery"
+"$work/battery"
 "$work/decoder"
 gcc "${flags[@]}" -O2 -DJM_HW32 -DDT_F1 -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast \
   -ffunction-sections -fdata-sections -Wl,--gc-sections NANOVNA_F/test_runtime32.c \

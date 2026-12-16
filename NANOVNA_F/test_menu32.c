@@ -342,5 +342,10 @@ int main(void) {
   U.view=V_MENU; last_button=1;
   assert(!jm_navigation_turn() && jm_queue.steps==3);
   printf("%d menu batches passed, one render each; tune and held-button guards passed\n",cases);
+  dt_go(V_SETTINGS,S_UNITS); show_trim("battery.ppm");
+  assert(M.battery==70 && M.battery_mv==3950);
+  dt_go(V_MENU,0); show_trim("menu-battery.ppm");
+  assert(M.battery==70 && M.battery_mv==0);
+  puts("Battery diagnostic display on Settings only passed");
   test_trim();
 }

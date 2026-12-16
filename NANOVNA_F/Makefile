@@ -27,7 +27,7 @@ DS_CFLAGS = $(filter-out $(DEFS),$(CFLAGS)) $(DS_DEFS)
 # DeepVNA 101 HW3.2 only. Keep the default NanoVNA-F build unchanged.
 .PHONY: jm32 test-jm32
 jm32:
-	$(MAKE) dipstick DS_VERSION=JM32-R11 DS_DEFS="$(DS_DEFS) -DJM_HW32"
+	$(MAKE) dipstick DS_VERSION=JM32-R12 DS_DEFS="$(DS_DEFS) -DJM_HW32"
 
 test-jm32:
 	bash test_jm32.sh
@@ -38,7 +38,7 @@ DS_HEADERS = f_shim.h si5351_f.h $(wildcard ../vna_modules/dt_*.h) \
              $(wildcard ../NANOVNA_F_V2/*.h) ../NANOVNA_F_V2/callsign.c \
              ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c
 ifneq ($(findstring -DJM_HW32,$(DS_DEFS)),)
-DS_HEADERS += encoder32.h jm32.h
+DS_HEADERS += encoder32.h jm32.h battery32.h
 endif
 $(DS_OUT).elf: $(DS_SRCS) Makefile $(DS_HEADERS) ../NANOVNA_F_V2/link_revc.ld
 	@mkdir -p build

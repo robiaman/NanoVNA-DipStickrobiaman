@@ -19,6 +19,8 @@ int rf_measure_s11(cf_t *g, uint32_t nsamp) {
 }
 static uint32_t clock_ms;
 uint32_t now_ms(void) { return clock_ms; }
+static int test_bat_mv, bat_reads;
+int bat_hw32_mv(void) { ++bat_reads; return test_bat_mv; }
 void delay_ms(uint32_t ms) { retries += ms==JM_RF_RETRY_MS; }
 int buttons(void) {
   if (!prompt) return 0;
@@ -43,6 +45,19 @@ static void check_frame(int expected) {
     assert(measured[0][i][0]==expected && measured[0][i][1]==-expected);
 }
 int main(void) {
+  test_bat_mv=4060;
+  assert(adc_vbat_read()==4060 && bat_reads==1);
+  test_bat_mv=3980; clock_ms=1999;
+  assert(adc_vbat_read()==4060 && bat_reads==1);
+  clock_ms=2000;
+  assert(adc_vbat_read()==4050 && bat_reads==2);
+  test_bat_mv=-1; clock_ms=4000;
+  assert(adc_vbat_read()==-1 && bat_reads==3);
+  clock_ms=4001;
+  assert(adc_vbat_read()==-1 && bat_reads==3);
+  test_bat_mv=3900; clock_ms=6000;
+  assert(adc_vbat_read()==3900 && bat_reads==4);
+  puts("Battery sample timing, smoothing, invalid data and recovery passed");
   config.touch_ok=1;
   frequency0=14000000; frequency1=14350000;
   set_sweep_points(201);
