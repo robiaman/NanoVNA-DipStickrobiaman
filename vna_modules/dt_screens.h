@@ -71,6 +71,9 @@ typedef struct {
   uint8_t help;                // a help page exists: tap the title for it
   uint8_t z75;                 // 75 ohm reference in use
   int8_t battery;              // percent, -1 unknown
+#ifdef JM_HW32
+  int battery_mv;              // diagnostic voltage in Settings; 0 = hidden
+#endif
   // keys along the bottom (up to 5, last one is the main action); NULL = unused.
   // DT_KEY_DOWN / DT_KEY_UP draw as a triangle instead of text.
   const char *keys[5];

@@ -27,6 +27,9 @@
  */
 #include <string.h>
 #include "hw.h"
+#if defined(JM_HW32) && defined(DT_F1)
+#include "battery32.h"
+#endif
 #ifndef DT_FV2_REVC
 #include "otm8009a_init.h"
 #include "lcd_panels.h"
@@ -579,14 +582,37 @@ void bat_init(void) {
    * divider is wired straight through, PA15 is not connected, and both read the same. */
   PIN_LO(GPIOA, 15); pin_mode(GPIOA, 15, PM_OUT2);
   delay_ms(20);
-  bat_sw_mv[0] = (uint16_t)bat_pin_mv();
+  int low = bat_pin_mv();
+  bat_sw_mv[0] = low < 0 ? 0 : (uint16_t)low;
   PIN_HI(GPIOA, 15);
   delay_ms(20);
-  bat_sw_mv[1] = (uint16_t)bat_pin_mv();
+  int high = bat_pin_mv();
+  bat_sw_mv[1] = high < 0 ? 0 : (uint16_t)high;
   if (bat_sw_mv[0] > bat_sw_mv[1]) PIN_LO(GPIOA, 15);
 #endif
 #endif
 }
+#if defined(JM_HW32) && defined(DT_F1)
+static int bat_adc_sum(void) {
+  int sum = 0;
+  for (unsigned k = 0; k < JM_BAT_SAMPLES; ++k) {
+    ADC2_SR = 0;
+    ADC2_CR2 |= 1u << 22;
+    if (!wait_set(&ADC2_SR, 2, 2, 200000)) return -1;
+    sum += ADC2_DR & 0xFFF;
+  }
+  return sum;
+}
+int bat_pin_mv(void) {
+  int sum = bat_adc_sum();
+  const int denom = JM_BAT_SAMPLES * 4095;
+  return sum < 0 ? -1 : (sum * 3300 + denom / 2) / denom;
+}
+int bat_hw32_mv(void) {
+  int sum = bat_adc_sum();
+  return sum < 0 ? -1 : jm_battery_mv((uint32_t)sum, JM_BAT_SAMPLES);
+}
+#else
 int bat_pin_mv(void) {
   int sum = 0;
   for (int k = 0; k < 16; k++) {
@@ -597,6 +623,7 @@ int bat_pin_mv(void) {
   }
   return sum / 16 * 3300 / 4095;
 }
+#endif
 
 /* ---- small number formatting (no printf) ---- */
 char *fmt_int(char *b, int32_t v) {

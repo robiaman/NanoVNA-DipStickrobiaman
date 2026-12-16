@@ -83,7 +83,11 @@ static const dt_theme_t *T;
 static int16_t dt_pts[2 * (DT_CHART_MAX + 1)];
 
 static void status_bar(const dt_model_t *m) {
+#ifdef JM_HW32
+  char buf[24];
+#else
   char buf[8];
+#endif
   int x = 0, h = DT_STATUS_H;
   dt_rect(0, 0, 26, h - 1, T->accent);
   dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "DT");
@@ -101,6 +105,13 @@ static void status_bar(const dt_model_t *m) {
   int r = DT_W;
   if (m->battery >= 0) {
     char *e = dt_fmt_uint(buf, m->battery); e[0] = '%'; e[1] = 0;
+#ifdef JM_HW32
+    if (m->battery_mv > 0) {
+      e = cat(e + 1, " / " );
+      e = dt_fmt_fixed(e, m->battery_mv / 1000.0f, 3);
+      cat(e, " V");
+    }
+#endif
     w = dt_text_width(&dt_font_small, buf) + 12;
     r -= w;
     dt_text(r + 6, 5, &dt_font_small, T->text, DT_LEFT, dt_strdup(buf));
