@@ -87,6 +87,7 @@ int  flash2_write(uint32_t addr, const void *data, uint32_t len);
 void bat_init(void);
 #ifdef JM_HW32
 #ifdef DT_F1
+int bat_hw32_mv(void);  /* input-referred battery mV; -1 invalid */
 extern uint16_t bat_sw_mv[2];   /* original NanoVNA-F: the battery pin in mV with PA15 low, and with PA15 high */
 #endif
 #endif

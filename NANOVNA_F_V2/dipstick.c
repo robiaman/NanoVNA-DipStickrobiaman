@@ -560,25 +560,17 @@ static void ui_mode_normal(void) { ui_mode = UI_NORMAL; }
 static int adc_vbat_read(void) {
   static uint32_t next; static int mv;
   uint32_t t = now_ms();
-#ifdef JM_HW32
-  if (!mv || (int32_t)(t - next) >= 0) {
-    int pin = bat_pin_mv();
-#ifdef DT_F1
-    // Two dividers are in use. Hardware 2.2 puts half the battery on PC0 (1.5 to 2.1 V for a cell at
-    // 3.0 to 4.2 V). Hardware 3.1 and 3.2 put about one eleventh on it: owners' probe readings were
-    // 0.36 to 0.38 V on cells the stock firmware showed near 4.1 V (issue #52), which is why the gauge
-    // read 0%. The two ranges cannot overlap, so the reading itself says which board this is. The
-    // 11.3 is from those readings and may need a small trim.
-    // DipStick F V0.2-test4: initialize immediately, then smooth over about 16 s.
-    int now_mv = pin < 800 ? pin * 113 / 10 : pin * 2;
-    mv = mv ? (mv * 7 + now_mv + 4) / 8 : now_mv;
-#else
-    mv = pin * 2;                                    // PC0 sees half the battery
-#endif
+#if defined(JM_HW32) && defined(DT_F1)
+  static bool sampled;
+  if (!sampled || (int32_t)(t - next) >= 0) {
+    const int measured = bat_hw32_mv();
+    // Invalid data is displayed as unknown. Reinitialize the filter on recovery.
+    mv = measured < 0 ? -1 : mv <= 0 ? measured : (mv * 7 + measured + 4) / 8;
+    sampled = true;
     next = t + 2000;
   }
 #else
-  if (!mv || (int32_t)(t - next) >= 0) { mv = bat_pin_mv() * 2; next = t + 2000; }   // PC0 sees half the battery
+  if (!mv || (int32_t)(t - next) >= 0) { mv = bat_pin_mv() * 2; next = t + 2000; }
 #endif
   return mv;
 }
