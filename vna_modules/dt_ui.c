@@ -109,7 +109,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
 #ifdef JM_HW32
-#define DT_FV2_VERSION "JM32-R11"
+#define DT_FV2_VERSION "JM32-R12"
 #else
 #define DT_FV2_VERSION "V0.1"
 #endif
@@ -278,12 +278,19 @@ bool dt_ui_active(void) { return U.active; }
 //------------------------------------------------------------------------------
 // Helpers
 //------------------------------------------------------------------------------
+#ifdef JM_HW32
+#include "battery32.h"
+static int8_t dt_battery_pct(int v) {
+  return (int8_t)jm_battery_pct(v);
+}
+#else
 static int8_t dt_battery_pct(void) {
   int v = adc_vbat_read();
   if (v <= 0) return -1;
   int p = (v - 3200) * 100 / (4100 - 3200);
   return p < 0 ? 0 : p > 100 ? 100 : p;
 }
+#endif
 
 static bool dt_cal_ok(void) { return (cal_status & CALSTAT_APPLY) != 0; }
 // For the status bar: 1 calibrated, 2 a built-in starter (approximate), 0 none
@@ -635,7 +642,14 @@ static void dt_build_model(void) {
 #endif
   memset(&M, 0, sizeof M);
   M.theme = DT_THEME_IDX;
+#ifdef JM_HW32
+  int battery_mv = adc_vbat_read();
+  M.battery = dt_battery_pct(battery_mv);
+  if (U.view == V_SETTINGS && M.battery >= 0)
+    M.battery_mv = battery_mv;
+#else
   M.battery = dt_battery_pct();
+#endif
   M.cal = -1;
   M.sel = U.sel;
   M.z75 = (DT_CFG_FLAGS & DT_FLAG_Z75) != 0;
@@ -1289,6 +1303,13 @@ bool dt_ui_draw(uint16_t redraw) {
       U.dirty = true;
     }
   }
+#ifdef JM_HW32
+  if (U.view == V_SETTINGS) {
+    int battery_mv = adc_vbat_read();
+    if (battery_mv < 0) battery_mv = 0;
+    if (battery_mv != M.battery_mv) U.dirty = true;
+  }
+#endif
   if (U.dirty) dt_render();
   return true;
 }
